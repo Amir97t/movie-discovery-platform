@@ -286,12 +286,12 @@ export function HeroCarousel({ candidates, kicker, locale = "en" }: HeroCarousel
               style={fixtureStyle}
             >
               {/* 1. Primary Backdrop Image */}
-              {showBackdrop && (
+              {isActive && showBackdrop && (
                 <Image
                   src={movie.backdropUrl!}
                   alt=""
                   fill
-                  loading={index === 0 ? "eager" : "lazy"}
+                  loading="eager"
                   fetchPriority={index === 0 ? "high" : "auto"}
                   sizes="(max-width: 39.99rem) calc(100vw - 2rem), (max-width: 63.99rem) calc(100vw - 3rem), (max-width: 79.99rem) calc(100vw - 4rem), 76rem"
                   className="object-cover object-center"
@@ -300,7 +300,7 @@ export function HeroCarousel({ candidates, kicker, locale = "en" }: HeroCarousel
               )}
 
               {/* 2. Poster Fallback in Cinematic Layout */}
-              {showPoster && (
+              {isActive && showPoster && (
                 <div className="absolute inset-0 overflow-hidden" data-testid="poster-fallback-layout">
                   {/* Ambient blurred backdrop created from poster */}
                   <Image
