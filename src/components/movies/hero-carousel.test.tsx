@@ -283,14 +283,20 @@ describe("HeroCarousel", () => {
       expect(imgs[0]).toHaveAttribute("fetchpriority", "high");
     });
 
-    it("prioritizes only the first slide's artwork", () => {
+    it("mounts only the active slide artwork and prioritizes the first slide", () => {
       const { container } = render(<HeroCarousel candidates={mockCandidates} />);
       const firstImage = container.querySelector("img[src='/backdrops/1.jpg']");
-      const secondImage = container.querySelector("img[src='/backdrops/2.jpg']");
 
+      expect(container.querySelectorAll("img")).toHaveLength(1);
       expect(firstImage).toHaveAttribute("loading", "eager");
       expect(firstImage).toHaveAttribute("fetchpriority", "high");
-      expect(secondImage).toHaveAttribute("loading", "lazy");
+
+      fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+
+      const secondImage = container.querySelector("img[src='/backdrops/2.jpg']");
+      expect(firstImage).not.toBeInTheDocument();
+      expect(container.querySelectorAll("img")).toHaveLength(1);
+      expect(secondImage).toHaveAttribute("loading", "eager");
       expect(secondImage).toHaveAttribute("fetchpriority", "auto");
     });
 
