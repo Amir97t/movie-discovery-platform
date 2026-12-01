@@ -292,7 +292,7 @@ export function HeroCarousel({ candidates, kicker, locale = "en" }: HeroCarousel
                   alt=""
                   fill
                   priority={index === 0}
-                  sizes="100vw"
+                  sizes="(max-width: 39.99rem) calc(100vw - 2rem), (max-width: 63.99rem) calc(100vw - 3rem), (max-width: 79.99rem) calc(100vw - 4rem), 76rem"
                   className="object-cover object-center"
                   onError={() => setBackdropErrors((prev) => ({ ...prev, [movie.id]: true }))}
                 />
@@ -306,7 +306,7 @@ export function HeroCarousel({ candidates, kicker, locale = "en" }: HeroCarousel
                     src={movie.posterUrl!}
                     alt=""
                     fill
-                    sizes="100vw"
+                    sizes="(max-width: 39.99rem) calc(100vw - 2rem), (max-width: 63.99rem) calc(100vw - 3rem), (max-width: 79.99rem) calc(100vw - 4rem), 76rem"
                     className="object-cover object-center scale-110 blur-xl opacity-40 brightness-75"
                     aria-hidden="true"
                   />
