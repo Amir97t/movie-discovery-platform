@@ -92,6 +92,8 @@ export function MovieBackdrop({
               data-testid="movie-detail-poster"
               className={cn(
                 "relative shrink-0 w-36 sm:w-44 md:w-48 lg:w-56 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl ring-1",
+                // The backdrop already provides the main artwork on phones; keep the poster for larger screens.
+                hasBackdrop ? "hidden sm:block" : "block",
                 hasBackdrop
                   ? "border border-white/20 ring-black/40"
                   : "border border-line-strong/30 ring-white/10",
