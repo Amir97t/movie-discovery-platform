@@ -10,6 +10,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   GENRE_KEY_TO_API_NAME,
+  getHeroCandidates,
   getHomeCatalog,
   getMoviesByGenre,
   getMoviesByPage,
@@ -47,16 +48,12 @@ export default async function HomePage({
   const tg = await getTranslations({ locale, namespace: "genres" });
   const te = await getTranslations({ locale, namespace: "states" });
 
-  // 1. Fetch deterministic Hero candidates in descending rating order
-  const homeCatalog = await getHomeCatalog(locale);
-  const heroCandidates =
-    homeCatalog.status === "success"
-      ? homeCatalog.data.heroCandidates && homeCatalog.data.heroCandidates.length > 0
-        ? homeCatalog.data.heroCandidates
-        : [homeCatalog.data.featured]
-      : [];
+  // The unfiltered first page already contains everything needed for both the Hero and Grid.
+  // Avoid a second, sequential request for the same catalog endpoint.
+  const needsIndependentHeroCatalog = Boolean(selectedGenreKey) || page !== 1;
 
-  // 2. Fetch paginated catalog grid (15 items per page)
+  let homeCatalog: Awaited<ReturnType<typeof getHomeCatalog>> | null = null;
+  let heroCandidates: Movie[] = [];
   let result:
     | {
         movies: Movie[];
@@ -69,13 +66,27 @@ export default async function HomePage({
 
   if (selectedGenreKey && !isKnownGenre) {
     isGenreUnavailable = true;
+    homeCatalog = await getHomeCatalog(locale);
   } else {
     try {
-      if (selectedGenreKey && isKnownGenre) {
-        const apiGenreName = GENRE_KEY_TO_API_NAME[selectedGenreKey as GenreKey];
-        result = await getMoviesByGenre(apiGenreName, page, locale);
+      const catalogPromise =
+        selectedGenreKey && isKnownGenre
+          ? getMoviesByGenre(GENRE_KEY_TO_API_NAME[selectedGenreKey as GenreKey], page, locale)
+          : getMoviesByPage(page, locale);
+
+      if (needsIndependentHeroCatalog) {
+        // These requests are independent; run them concurrently instead of serially.
+        [homeCatalog, result] = await Promise.all([getHomeCatalog(locale), catalogPromise]);
+        heroCandidates =
+          homeCatalog.status === "success"
+            ? homeCatalog.data.heroCandidates && homeCatalog.data.heroCandidates.length > 0
+              ? homeCatalog.data.heroCandidates
+              : [homeCatalog.data.featured]
+            : [];
       } else {
-        result = await getMoviesByPage(page, locale);
+        // Page 1 supplies both the carousel candidates and the visible 15-item catalog.
+        result = await catalogPromise;
+        heroCandidates = getHeroCandidates(result.movies);
       }
     } catch (err) {
       if (err instanceof MovieNotFoundError) {
@@ -84,6 +95,14 @@ export default async function HomePage({
         fetchError = err as Error;
       }
     }
+  }
+
+  // Invalid genre requests still show the same global Hero as before.
+  if (selectedGenreKey && !isKnownGenre && homeCatalog?.status === "success") {
+    heroCandidates =
+      homeCatalog.data.heroCandidates && homeCatalog.data.heroCandidates.length > 0
+        ? homeCatalog.data.heroCandidates
+        : [homeCatalog.data.featured];
   }
 
   const plainNumber = new Intl.NumberFormat(locale, { useGrouping: false });
@@ -149,7 +168,7 @@ export default async function HomePage({
     return `/?${sp.toString()}`;
   };
 
-  const source = result?.source ?? (homeCatalog.status === "success" ? homeCatalog.source : "api");
+  const source = result?.source ?? (homeCatalog?.status === "success" ? homeCatalog.source : "api");
 
   return (
     <div className="page-container space-y-12 pb-16 pt-4 sm:pt-6">
