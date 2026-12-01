@@ -263,6 +263,13 @@ export function HeroCarousel({ candidates, kicker, locale = "en" }: HeroCarousel
           const showPoster = !showBackdrop && Boolean(movie.posterUrl) && !hasPosterError;
           const showFixtureArt = !showBackdrop && !showPoster && Boolean(movie.art);
 
+          // The first slide is the known initial LCP candidate, so preload only that image.
+          // Later slides mount on demand and load eagerly without creating extra preload hints.
+          const imagePriorityProps =
+            index === 0
+              ? { preload: true as const }
+              : { loading: "eager" as const, fetchPriority: "auto" as const };
+
           const fixtureStyle = showFixtureArt && movie.art
             ? { backgroundImage: `linear-gradient(135deg, ${movie.art[0]} 0%, ${movie.art[1]} 100%)` }
             : undefined;
@@ -291,8 +298,7 @@ export function HeroCarousel({ candidates, kicker, locale = "en" }: HeroCarousel
                   src={movie.backdropUrl!}
                   alt=""
                   fill
-                  loading="eager"
-                  fetchPriority={index === 0 ? "high" : "auto"}
+                  {...imagePriorityProps}
                   sizes="(max-width: 39.99rem) calc(100vw - 2rem), (max-width: 63.99rem) calc(100vw - 3rem), (max-width: 79.99rem) calc(100vw - 4rem), 76rem"
                   className="object-cover object-center"
                   onError={() => setBackdropErrors((prev) => ({ ...prev, [movie.id]: true }))}
@@ -307,8 +313,7 @@ export function HeroCarousel({ candidates, kicker, locale = "en" }: HeroCarousel
                     src={movie.posterUrl!}
                     alt=""
                     fill
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : "auto"}
+                    {...imagePriorityProps}
                     sizes="(max-width: 39.99rem) calc(100vw - 2rem), (max-width: 63.99rem) calc(100vw - 3rem), (max-width: 79.99rem) calc(100vw - 4rem), 76rem"
                     className="object-cover object-center scale-110 blur-xl opacity-40 brightness-75"
                     aria-hidden="true"
