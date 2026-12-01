@@ -37,6 +37,8 @@ describe("MovieBackdrop", () => {
 
     const posterWrapper = screen.getByTestId("movie-detail-poster");
     expect(posterWrapper).toBeInTheDocument();
+    expect(posterWrapper).toHaveClass("block");
+    expect(posterWrapper).not.toHaveClass("hidden");
     expect(posterWrapper.querySelector("img")).toHaveAttribute(
       "src",
       expect.stringContaining("quiet-reel.svg")
@@ -54,7 +56,10 @@ describe("MovieBackdrop", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1, name: "Cinema Classic" })).toBeInTheDocument();
-    expect(screen.getByTestId("movie-detail-poster")).toBeInTheDocument();
+    const posterWrapper = screen.getByTestId("movie-detail-poster");
+    expect(posterWrapper).toBeInTheDocument();
+    // CSS hides this redundant artwork below the small-screen breakpoint.
+    expect(posterWrapper).toHaveClass("hidden", "sm:block");
   });
 
   it("renders fallback BrandMark artwork when neither image is provided", () => {
