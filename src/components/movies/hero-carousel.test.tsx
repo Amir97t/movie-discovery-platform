@@ -256,6 +256,10 @@ describe("HeroCarousel", () => {
       const images = container.querySelectorAll("img");
       expect(images).toHaveLength(1);
       expect(images[0]).toHaveAttribute("src", "/backdrops/bd.jpg");
+      expect(images[0]).toHaveAttribute(
+        "sizes",
+        "(max-width: 39.99rem) calc(100vw - 2rem), (max-width: 63.99rem) calc(100vw - 3rem), (max-width: 79.99rem) calc(100vw - 4rem), 76rem",
+      );
     });
 
     it("falls back to posterUrl in cinematic layout when backdropUrl is absent", () => {
