@@ -256,6 +256,12 @@ describe("HeroCarousel", () => {
       const images = container.querySelectorAll("img");
       expect(images).toHaveLength(1);
       expect(images[0]).toHaveAttribute("src", "/backdrops/bd.jpg");
+      expect(images[0]).toHaveAttribute(
+        "sizes",
+        "(max-width: 39.99rem) calc(100vw - 2rem), (max-width: 63.99rem) calc(100vw - 3rem), (max-width: 79.99rem) calc(100vw - 4rem), 76rem",
+      );
+      expect(images[0]).toHaveAttribute("loading", "eager");
+      expect(images[0]).toHaveAttribute("fetchpriority", "high");
     });
 
     it("falls back to posterUrl in cinematic layout when backdropUrl is absent", () => {
@@ -273,6 +279,25 @@ describe("HeroCarousel", () => {
       const imgs = posterLayout.querySelectorAll("img");
       expect(imgs.length).toBeGreaterThanOrEqual(1);
       expect(imgs[0]).toHaveAttribute("src", "/posters/only-poster.jpg");
+      expect(imgs[0]).toHaveAttribute("loading", "eager");
+      expect(imgs[0]).toHaveAttribute("fetchpriority", "high");
+    });
+
+    it("mounts only the active slide artwork and prioritizes the first slide", () => {
+      const { container } = render(<HeroCarousel candidates={mockCandidates} />);
+      const firstImage = container.querySelector("img[src='/backdrops/1.jpg']");
+
+      expect(container.querySelectorAll("img")).toHaveLength(1);
+      expect(firstImage).toHaveAttribute("loading", "eager");
+      expect(firstImage).toHaveAttribute("fetchpriority", "high");
+
+      fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+
+      const secondImage = container.querySelector("img[src='/backdrops/2.jpg']");
+      expect(firstImage).not.toBeInTheDocument();
+      expect(container.querySelectorAll("img")).toHaveLength(1);
+      expect(secondImage).toHaveAttribute("loading", "eager");
+      expect(secondImage).toHaveAttribute("fetchpriority", "auto");
     });
 
     it("falls back to posterUrl when backdrop image load triggers onError", () => {
