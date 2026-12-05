@@ -4,7 +4,11 @@ import { AlertCircle, MessageSquare, Send, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { usePersonal } from "@/features/personal/personal-context";
-import { MAX_COMMENT_LENGTH } from "@/features/personal/personal-storage";
+import {
+  addComment,
+  deleteComment,
+  MAX_COMMENT_LENGTH,
+} from "@/features/personal/personal-comments";
 import type { MovieSnapshot } from "@/features/personal/personal-types";
 import { cn } from "@/lib/cn";
 
@@ -26,13 +30,14 @@ export function LocalCommentsSection({
   className,
 }: LocalCommentsProps) {
   const t = useTranslations("personal");
-  const { getComments, addComment, deleteComment, isStorageAvailable, isReady } = usePersonal();
+  const { state, isStorageAvailable, isReady } = usePersonal();
 
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const comments = isReady ? getComments(id) : [];
+  const rawComments = state.movies[id]?.comments;
+  const comments = isReady && Array.isArray(rawComments) ? rawComments : [];
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

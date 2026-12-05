@@ -4,6 +4,7 @@ import { AlertCircle, RotateCcw, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type KeyboardEvent } from "react";
 import { usePersonal } from "@/features/personal/personal-context";
+import { clearPersonalRating, setPersonalRating } from "@/features/personal/personal-ratings";
 import type { MovieSnapshot } from "@/features/personal/personal-types";
 import { cn } from "@/lib/cn";
 
@@ -23,10 +24,11 @@ export function PersonalRatingSection({
   className,
 }: PersonalRatingProps) {
   const t = useTranslations("personal");
-  const { getPersonalRating, setPersonalRating, clearPersonalRating, isStorageAvailable, isReady } =
-    usePersonal();
+  const { state, isStorageAvailable, isReady } = usePersonal();
 
-  const currentRating = isReady ? getPersonalRating(id) : null;
+  const rawRating = state.movies[id]?.personalRating;
+  const currentRating =
+    isReady && typeof rawRating === "number" && !Number.isNaN(rawRating) ? rawRating : null;
   const [hoverRating, setHoverRating] = useState<number | null>(null);
 
   const displayRating = hoverRating !== null ? hoverRating : currentRating;
