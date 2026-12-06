@@ -3,7 +3,13 @@
 import { AlertCircle, Bookmark, Check, Heart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { MouseEvent } from "react";
-import { usePersonal } from "@/features/personal/personal-context";
+import {
+  toggleFavoriteAction,
+  toggleWatchedAction,
+  toggleWatchlistAction,
+  useMoviePersonalStatus,
+  usePersonalStatus,
+} from "@/features/personal/personal-context";
 import type { MovieSnapshot } from "@/features/personal/personal-types";
 import { cn } from "@/lib/cn";
 
@@ -23,37 +29,29 @@ export function CardPersonalActions({
   className,
 }: CardPersonalActionsProps) {
   const t = useTranslations("personal");
-  const {
-    isFavorite,
-    isWatchlist,
-    isWatched,
-    toggleFavorite,
-    toggleWatchlist,
-    toggleWatched,
-    isReady,
-    isStorageAvailable,
-  } = usePersonal();
+  const { isReady, isStorageAvailable } = usePersonalStatus();
+  const { isFavorite, isWatchlist, isWatched } = useMoviePersonalStatus(id);
 
-  const favorite = isReady && isFavorite(id);
-  const inWatchlist = isReady && isWatchlist(id);
-  const watched = isReady && isWatched(id);
+  const favorite = isReady && isFavorite;
+  const inWatchlist = isReady && isWatchlist;
+  const watched = isReady && isWatched;
 
   const handleFavorite = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleFavorite(id, snapshot);
+    toggleFavoriteAction(id, snapshot);
   };
 
   const handleWatchlist = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleWatchlist(id, snapshot);
+    toggleWatchlistAction(id, snapshot);
   };
 
   const handleWatched = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleWatched(id, snapshot);
+    toggleWatchedAction(id, snapshot);
   };
 
   return (
@@ -162,20 +160,16 @@ export function DetailPersonalActions({
   className,
 }: DetailPersonalActionsProps) {
   const t = useTranslations("personal");
-  const {
-    isFavorite,
-    isWatchlist,
-    isWatched,
-    toggleFavorite,
-    toggleWatchlist,
-    toggleWatched,
-    isReady,
-    isStorageAvailable,
-  } = usePersonal();
+  const { isReady, isStorageAvailable } = usePersonalStatus();
+  const { isFavorite, isWatchlist, isWatched } = useMoviePersonalStatus(id);
 
-  const favorite = isReady && isFavorite(id);
-  const inWatchlist = isReady && isWatchlist(id);
-  const watched = isReady && isWatched(id);
+  const favorite = isReady && isFavorite;
+  const inWatchlist = isReady && isWatchlist;
+  const watched = isReady && isWatched;
+
+  const toggleFavorite = toggleFavoriteAction;
+  const toggleWatchlist = toggleWatchlistAction;
+  const toggleWatched = toggleWatchedAction;
 
   return (
     <div

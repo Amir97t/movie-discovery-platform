@@ -10,39 +10,39 @@ import {
 } from "react";
 import type {
   MovieSnapshot,
-  PersonalBackupV1,
-  PersonalComment,
-  PersonalProfile,
   PersonalRecord,
-  PersonalStatistics,
   PersonalStorageSchema,
 } from "./personal-types";
 import {
-  addCommentInStore,
-  calculatePersonalStatistics,
-  clearPersonalRatingInStore,
-  createPersonalBackup,
-  deleteCommentInStore,
   getInitialPersonalState,
   getPersonalStorageSnapshot,
   isPersonalStorageAvailable,
-  mergeImportedDataInStore,
-  resetPersonalDataInStore,
-  setPersonalRatingInStore,
   subscribePersonalStorage,
   toggleFavoriteInStore,
   toggleWatchedInStore,
   toggleWatchlistInStore,
-  updateProfileInStore,
   writePersonalStorage,
 } from "./personal-storage";
+
+const FAVORITE_BIT = 1;
+const WATCHLIST_BIT = 2;
+const WATCHED_BIT = 4;
+
+export interface PersonalStatusValue {
+  isReady: boolean;
+  isStorageAvailable: boolean;
+}
+
+export interface MoviePersonalStatus {
+  isFavorite: boolean;
+  isWatchlist: boolean;
+  isWatched: boolean;
+}
 
 export interface PersonalContextValue {
   isReady: boolean;
   isStorageAvailable: boolean;
   state: PersonalStorageSchema;
-  profile: PersonalProfile | undefined;
-  statistics: PersonalStatistics;
   isFavorite: (id: string) => boolean;
   isWatchlist: (id: string) => boolean;
   isWatched: (id: string) => boolean;
@@ -52,19 +52,76 @@ export interface PersonalContextValue {
   getFavorites: () => PersonalRecord[];
   getWatchlist: () => PersonalRecord[];
   getWatched: () => PersonalRecord[];
-  getPersonalRating: (id: string) => number | null;
-  setPersonalRating: (id: string, snapshot: MovieSnapshot, rating: number) => boolean;
-  clearPersonalRating: (id: string) => boolean;
-  getComments: (id: string) => PersonalComment[];
-  addComment: (id: string, snapshot: MovieSnapshot, text: string) => PersonalComment | null;
-  deleteComment: (movieId: string, commentId: string) => boolean;
-  updateProfile: (profile: { displayName: string; bio: string }) => boolean;
-  exportBackup: () => PersonalBackupV1;
-  importBackup: (backup: PersonalBackupV1) => boolean;
-  resetAllData: () => boolean;
 }
 
 const PersonalContext = createContext<PersonalContextValue | null>(null);
+const PersonalStatusContext = createContext<PersonalStatusValue | null>(null);
+
+/**
+ * Stable module-level toggle actions reading the latest shared store snapshot at click time.
+ */
+export function toggleFavoriteAction(id: string, snapshot: MovieSnapshot): boolean {
+  const current = getPersonalStorageSnapshot();
+  const next = toggleFavoriteInStore(current, id, snapshot);
+  return writePersonalStorage(next);
+}
+
+export function toggleWatchlistAction(id: string, snapshot: MovieSnapshot): boolean {
+  const current = getPersonalStorageSnapshot();
+  const next = toggleWatchlistInStore(current, id, snapshot);
+  return writePersonalStorage(next);
+}
+
+export function toggleWatchedAction(id: string, snapshot: MovieSnapshot): boolean {
+  const current = getPersonalStorageSnapshot();
+  const next = toggleWatchedInStore(current, id, snapshot);
+  return writePersonalStorage(next);
+}
+
+function getMovieStatusMask(id: string): number {
+  const record = getPersonalStorageSnapshot().movies[id];
+  if (!record) return 0;
+  return (
+    (record.isFavorite ? FAVORITE_BIT : 0) |
+    (record.listStatus === "watchlist" ? WATCHLIST_BIT : 0) |
+    (record.listStatus === "watched" ? WATCHED_BIT : 0)
+  );
+}
+
+function getServerMovieStatusMask(): number {
+  return 0;
+}
+
+/**
+ * Subscribes only to the Favorite/Watchlist/Watched bitmask for a single movie ID.
+ */
+export function useMoviePersonalStatus(id: string): MoviePersonalStatus {
+  const mask = useSyncExternalStore(
+    subscribePersonalStorage,
+    () => getMovieStatusMask(id),
+    getServerMovieStatusMask
+  );
+
+  return useMemo(
+    () => ({
+      isFavorite: (mask & FAVORITE_BIT) !== 0,
+      isWatchlist: (mask & WATCHLIST_BIT) !== 0,
+      isWatched: (mask & WATCHED_BIT) !== 0,
+    }),
+    [mask]
+  );
+}
+
+/**
+ * Reads global personal-storage readiness and availability without subscribing to movie mutations.
+ */
+export function usePersonalStatus(): PersonalStatusValue {
+  const ctx = useContext(PersonalStatusContext);
+  if (!ctx) {
+    throw new Error("usePersonalStatus must be used within a PersonalProvider");
+  }
+  return ctx;
+}
 
 export function PersonalProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(
@@ -79,31 +136,12 @@ export function PersonalProvider({ children }: { children: ReactNode }) {
     () => true
   );
 
-  const toggleFavorite = useCallback(
-    (id: string, snapshot: MovieSnapshot): boolean => {
-      const current = getPersonalStorageSnapshot();
-      const next = toggleFavoriteInStore(current, id, snapshot);
-      return writePersonalStorage(next);
-    },
-    []
-  );
-
-  const toggleWatchlist = useCallback(
-    (id: string, snapshot: MovieSnapshot): boolean => {
-      const current = getPersonalStorageSnapshot();
-      const next = toggleWatchlistInStore(current, id, snapshot);
-      return writePersonalStorage(next);
-    },
-    []
-  );
-
-  const toggleWatched = useCallback(
-    (id: string, snapshot: MovieSnapshot): boolean => {
-      const current = getPersonalStorageSnapshot();
-      const next = toggleWatchedInStore(current, id, snapshot);
-      return writePersonalStorage(next);
-    },
-    []
+  const statusValue = useMemo<PersonalStatusValue>(
+    () => ({
+      isReady: true,
+      isStorageAvailable,
+    }),
+    [isStorageAvailable]
   );
 
   const isFavorite = useCallback(
@@ -133,161 +171,37 @@ export function PersonalProvider({ children }: { children: ReactNode }) {
     return Object.values(state.movies).filter((m) => m.listStatus === "watched");
   }, [state.movies]);
 
-  const getPersonalRating = useCallback(
-    (id: string): number | null => {
-      const rating = state.movies[id]?.personalRating;
-      return typeof rating === "number" && !Number.isNaN(rating) ? rating : null;
-    },
-    [state.movies]
-  );
-
-  const setPersonalRating = useCallback(
-    (id: string, snapshot: MovieSnapshot, rating: number): boolean => {
-      const current = getPersonalStorageSnapshot();
-      const next = setPersonalRatingInStore(current, id, snapshot, rating);
-      return writePersonalStorage(next);
-    },
-    []
-  );
-
-  const clearPersonalRating = useCallback(
-    (id: string): boolean => {
-      const current = getPersonalStorageSnapshot();
-      const next = clearPersonalRatingInStore(current, id);
-      return writePersonalStorage(next);
-    },
-    []
-  );
-
-  const getComments = useCallback(
-    (id: string): PersonalComment[] => {
-      const comments = state.movies[id]?.comments;
-      return Array.isArray(comments) ? comments : [];
-    },
-    [state.movies]
-  );
-
-  const addComment = useCallback(
-    (id: string, snapshot: MovieSnapshot, text: string): PersonalComment | null => {
-      const trimmed = text.trim();
-      if (!trimmed) return null;
-
-      const commentId =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `c_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-
-      const comment: PersonalComment = {
-        id: commentId,
-        text: trimmed,
-        createdAt: new Date().toISOString(),
-      };
-
-      const current = getPersonalStorageSnapshot();
-      const next = addCommentInStore(current, id, snapshot, comment);
-      writePersonalStorage(next);
-      return comment;
-    },
-    []
-  );
-
-  const deleteComment = useCallback(
-    (movieId: string, commentId: string): boolean => {
-      const current = getPersonalStorageSnapshot();
-      const next = deleteCommentInStore(current, movieId, commentId);
-      return writePersonalStorage(next);
-    },
-    []
-  );
-
-  const updateProfile = useCallback(
-    (profile: { displayName: string; bio: string }): boolean => {
-      const current = getPersonalStorageSnapshot();
-      const next = updateProfileInStore(current, profile);
-      return writePersonalStorage(next);
-    },
-    []
-  );
-
-  const exportBackup = useCallback((): PersonalBackupV1 => {
-    const current = getPersonalStorageSnapshot();
-    return createPersonalBackup(current);
-  }, []);
-
-  const importBackup = useCallback(
-    (backup: PersonalBackupV1): boolean => {
-      const current = getPersonalStorageSnapshot();
-      const next = mergeImportedDataInStore(current, backup);
-      return writePersonalStorage(next);
-    },
-    []
-  );
-
-  const resetAllData = useCallback((): boolean => {
-    const next = resetPersonalDataInStore();
-    return writePersonalStorage(next);
-  }, []);
-
-  const statistics = useMemo(
-    () => calculatePersonalStatistics(state),
-    [state]
-  );
-
   const value = useMemo<PersonalContextValue>(
     () => ({
       isReady: true,
       isStorageAvailable,
       state,
-      profile: state.profile,
-      statistics,
       isFavorite,
       isWatchlist,
       isWatched,
-      toggleFavorite,
-      toggleWatchlist,
-      toggleWatched,
+      toggleFavorite: toggleFavoriteAction,
+      toggleWatchlist: toggleWatchlistAction,
+      toggleWatched: toggleWatchedAction,
       getFavorites,
       getWatchlist,
       getWatched,
-      getPersonalRating,
-      setPersonalRating,
-      clearPersonalRating,
-      getComments,
-      addComment,
-      deleteComment,
-      updateProfile,
-      exportBackup,
-      importBackup,
-      resetAllData,
     }),
     [
       isStorageAvailable,
       state,
-      statistics,
       isFavorite,
       isWatchlist,
       isWatched,
-      toggleFavorite,
-      toggleWatchlist,
-      toggleWatched,
       getFavorites,
       getWatchlist,
       getWatched,
-      getPersonalRating,
-      setPersonalRating,
-      clearPersonalRating,
-      getComments,
-      addComment,
-      deleteComment,
-      updateProfile,
-      exportBackup,
-      importBackup,
-      resetAllData,
     ]
   );
 
   return (
-    <PersonalContext.Provider value={value}>{children}</PersonalContext.Provider>
+    <PersonalStatusContext.Provider value={statusValue}>
+      <PersonalContext.Provider value={value}>{children}</PersonalContext.Provider>
+    </PersonalStatusContext.Provider>
   );
 }
 

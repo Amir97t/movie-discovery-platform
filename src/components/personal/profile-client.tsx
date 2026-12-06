@@ -20,10 +20,15 @@ import {
 import { Link } from "@/i18n/navigation";
 import { usePersonal } from "@/features/personal/personal-context";
 import {
+  calculatePersonalStatistics,
+  exportBackup,
+  importBackup,
   MAX_BIO_LENGTH,
   MAX_DISPLAY_NAME_LENGTH,
+  resetAllData,
+  updateProfile,
   validateImportPayload,
-} from "@/features/personal/personal-storage";
+} from "@/features/personal/personal-profile-backup";
 import type {
   ImportPreviewSummary,
   PersonalBackupV1,
@@ -32,15 +37,9 @@ import type {
 export function ProfileClient() {
   const t = useTranslations("profile");
   const tPersonal = useTranslations("personal");
-  const {
-    profile,
-    updateProfile,
-    statistics,
-    exportBackup,
-    importBackup,
-    resetAllData,
-    isStorageAvailable,
-  } = usePersonal();
+  const { state, isStorageAvailable } = usePersonal();
+  const profile = state.profile;
+  const statistics = useMemo(() => calculatePersonalStatistics(state), [state]);
 
   // Profile Edit State
   const [isEditing, setIsEditing] = useState(false);

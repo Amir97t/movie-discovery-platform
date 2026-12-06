@@ -5,11 +5,11 @@ import { ProfileClient } from "./profile-client";
 import { PersonalProvider } from "@/features/personal/personal-context";
 import {
   resetPersonalStorageCache,
-  setPersonalRatingInStore,
   toggleFavoriteInStore,
   toggleWatchedInStore,
   writePersonalStorage,
 } from "@/features/personal/personal-storage";
+import { setPersonalRatingInStore } from "@/features/personal/personal-ratings";
 import type { MovieSnapshot } from "@/features/personal/personal-types";
 
 // Mock next-intl

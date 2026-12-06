@@ -3,6 +3,15 @@ import type { ReactNode } from "react";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { PersonalProvider, usePersonal } from "./personal-context";
 import { PERSONAL_STORAGE_KEY, resetPersonalStorageCache } from "./personal-storage";
+import { clearPersonalRating, setPersonalRating } from "./personal-ratings";
+import { addComment, deleteComment } from "./personal-comments";
+import {
+  calculatePersonalStatistics,
+  exportBackup,
+  importBackup,
+  resetAllData,
+  updateProfile,
+} from "./personal-profile-backup";
 import type { MovieSnapshot } from "./personal-types";
 
 const mockSnapshot: MovieSnapshot = {
@@ -98,43 +107,43 @@ describe("personal-context", () => {
     expect(result.current.isStorageAvailable).toBe(false);
   });
 
-  it("handles personal rating operations", () => {
+  it("synchronizes route-specific personal rating operations with shared context state", () => {
     const { result } = renderHook(() => usePersonal(), { wrapper });
 
-    expect(result.current.getPersonalRating("movie-ctx-1")).toBeNull();
+    expect(result.current.state.movies["movie-ctx-1"]?.personalRating).toBeUndefined();
 
     // Set rating
     act(() => {
-      const persisted = result.current.setPersonalRating("movie-ctx-1", mockSnapshot, 9.5);
+      const persisted = setPersonalRating("movie-ctx-1", mockSnapshot, 9.5);
       expect(persisted).toBe(true);
     });
-    expect(result.current.getPersonalRating("movie-ctx-1")).toBe(9.5);
+    expect(result.current.state.movies["movie-ctx-1"]?.personalRating).toBe(9.5);
 
     // Set rating to 0
     act(() => {
-      result.current.setPersonalRating("movie-ctx-1", mockSnapshot, 0);
+      setPersonalRating("movie-ctx-1", mockSnapshot, 0);
     });
-    expect(result.current.getPersonalRating("movie-ctx-1")).toBe(0);
+    expect(result.current.state.movies["movie-ctx-1"]?.personalRating).toBe(0);
 
     // Clear rating
     act(() => {
-      result.current.clearPersonalRating("movie-ctx-1");
+      clearPersonalRating("movie-ctx-1");
     });
-    expect(result.current.getPersonalRating("movie-ctx-1")).toBeNull();
+    expect(result.current.state.movies["movie-ctx-1"]?.personalRating).toBeUndefined();
   });
 
-  it("handles local comments operations", () => {
+  it("synchronizes route-specific local comments operations with shared context state", () => {
     const { result } = renderHook(() => usePersonal(), { wrapper });
 
-    expect(result.current.getComments("movie-ctx-1")).toEqual([]);
+    expect(result.current.state.movies["movie-ctx-1"]?.comments).toBeUndefined();
 
     // Add comment
     act(() => {
-      const comment = result.current.addComment("movie-ctx-1", mockSnapshot, "Great cinematography!");
+      const comment = addComment("movie-ctx-1", mockSnapshot, "Great cinematography!");
       expect(comment).toBeTruthy();
     });
 
-    const comments = result.current.getComments("movie-ctx-1");
+    const comments = result.current.state.movies["movie-ctx-1"]?.comments ?? [];
     expect(comments).toHaveLength(1);
     expect(comments[0]?.text).toBe("Great cinematography!");
     expect(comments[0]?.id).toBeDefined();
@@ -142,72 +151,71 @@ describe("personal-context", () => {
     // Delete comment
     const commentId = comments[0]!.id;
     act(() => {
-      result.current.deleteComment("movie-ctx-1", commentId);
+      deleteComment("movie-ctx-1", commentId);
     });
-    expect(result.current.getComments("movie-ctx-1")).toHaveLength(0);
+    expect(result.current.state.movies["movie-ctx-1"]?.comments).toBeUndefined();
   });
 
-  it("handles profile updates and exposes reactive statistics", () => {
+  it("synchronizes profile updates and reactive statistics from shared state", () => {
     const { result } = renderHook(() => usePersonal(), { wrapper });
 
-    expect(result.current.profile).toBeUndefined();
-    expect(result.current.statistics.favoritesCount).toBe(0);
+    expect(result.current.state.profile).toBeUndefined();
+    expect(calculatePersonalStatistics(result.current.state).favoritesCount).toBe(0);
 
     // Update profile
     act(() => {
-      const persisted = result.current.updateProfile({
+      const persisted = updateProfile({
         displayName: "Film Critic",
         bio: "Writing reviews daily.",
       });
       expect(persisted).toBe(true);
     });
 
-    expect(result.current.profile?.displayName).toBe("Film Critic");
-    expect(result.current.profile?.bio).toBe("Writing reviews daily.");
+    expect(result.current.state.profile?.displayName).toBe("Film Critic");
+    expect(result.current.state.profile?.bio).toBe("Writing reviews daily.");
 
     // Toggle favorite and add rating to verify statistics update reactively
     act(() => {
       result.current.toggleFavorite("movie-ctx-1", mockSnapshot);
-      result.current.setPersonalRating("movie-ctx-1", mockSnapshot, 9.0);
+      setPersonalRating("movie-ctx-1", mockSnapshot, 9.0);
     });
 
-    expect(result.current.statistics.favoritesCount).toBe(1);
-    expect(result.current.statistics.ratedCount).toBe(1);
-    expect(result.current.statistics.averageRating).toBe(9.0);
+    const stats = calculatePersonalStatistics(result.current.state);
+    expect(stats.favoritesCount).toBe(1);
+    expect(stats.ratedCount).toBe(1);
+    expect(stats.averageRating).toBe(9.0);
   });
 
-  it("handles backup export, import, and atomic reset", () => {
+  it("synchronizes backup export, import, and atomic reset with shared context state", () => {
     const { result } = renderHook(() => usePersonal(), { wrapper });
 
     act(() => {
       result.current.toggleFavorite("movie-ctx-1", mockSnapshot);
-      result.current.updateProfile({ displayName: "Amir", bio: "Bio" });
+      updateProfile({ displayName: "Amir", bio: "Bio" });
     });
 
     // Export backup
-    const backup = result.current.exportBackup();
+    const backup = exportBackup();
     expect(backup.format).toBe("movie-discovery-platform-backup");
     expect(backup.profile?.displayName).toBe("Amir");
     expect(backup.movies["movie-ctx-1"]).toBeDefined();
 
     // Reset data
     act(() => {
-      const resetOk = result.current.resetAllData();
+      const resetOk = resetAllData();
       expect(resetOk).toBe(true);
     });
 
-    expect(result.current.profile).toBeUndefined();
+    expect(result.current.state.profile).toBeUndefined();
     expect(result.current.isFavorite("movie-ctx-1")).toBe(false);
-    expect(result.current.statistics.favoritesCount).toBe(0);
 
     // Import backup
     act(() => {
-      const importOk = result.current.importBackup(backup);
+      const importOk = importBackup(backup);
       expect(importOk).toBe(true);
     });
 
-    expect(result.current.profile?.displayName).toBe("Amir");
+    expect(result.current.state.profile?.displayName).toBe("Amir");
     expect(result.current.isFavorite("movie-ctx-1")).toBe(true);
-    expect(result.current.statistics.favoritesCount).toBe(1);
   });
 });

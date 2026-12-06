@@ -1,17 +1,12 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import {
-  addCommentInStore,
   areArtEqual,
   areGenresEqual,
   areRecordsEqual,
   areSnapshotsEqual,
   areStatesEqual,
-  calculatePersonalStatistics,
   checkPersonalStorageAvailability,
-  clearPersonalRatingInStore,
-  createPersonalBackup,
   CURRENT_STORAGE_VERSION,
-  deleteCommentInStore,
   getInitialPersonalState,
   getLatestRemoteSnapshot,
   getPersonalStorageSnapshot,
@@ -24,16 +19,12 @@ import {
   isLocalStorageAvailable,
   isPersonalStorageAvailable,
   isRecordEmpty,
-  mergeImportedDataInStore,
-  mergePersonalStates,
   PERSONAL_STORAGE_KEY,
   PERSONAL_UPDATE_EVENT,
   readPersonalStorage,
-  resetPersonalDataInStore,
   resetPersonalStorageCache,
   safeReadPersonalStorage,
   sanitizeSnapshot,
-  setPersonalRatingInStore,
   setPersonalStorageAvailable,
   sortLibraryMovies,
   STORAGE_PROBE_KEY,
@@ -43,11 +34,23 @@ import {
   toggleFavoriteInStore,
   toggleWatchedInStore,
   toggleWatchlistInStore,
-  updateProfileInStore,
-  validateImportPayload,
-  validatePersonalRating,
   writePersonalStorage,
 } from "./personal-storage";
+import {
+  clearPersonalRatingInStore,
+  setPersonalRatingInStore,
+  validatePersonalRating,
+} from "./personal-ratings";
+import { addCommentInStore, deleteCommentInStore } from "./personal-comments";
+import {
+  calculatePersonalStatistics,
+  createPersonalBackup,
+  mergeImportedDataInStore,
+  mergePersonalStates,
+  resetPersonalDataInStore,
+  updateProfileInStore,
+  validateImportPayload,
+} from "./personal-profile-backup";
 import type {
   MovieSnapshot,
   PersonalBackupV1,
