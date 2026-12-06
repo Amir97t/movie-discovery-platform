@@ -54,7 +54,7 @@ A high-polish, bilingual (English / Persian) movie discovery and personal film m
 
 ## Development & Testing
 
-Requires Node.js ≥ 20.9 (`.nvmrc` pins 22).
+Requires Node.js 24.x (`.nvmrc` and `package.json` pin the runtime).
 
 ### Setup
 

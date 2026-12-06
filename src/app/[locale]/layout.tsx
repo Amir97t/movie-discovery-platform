@@ -47,7 +47,7 @@ export async function generateMetadata({
   const description = t("description");
 
   return {
-    metadataBase: new URL("https://movie-discovery-platform.vercel.app"),
+    metadataBase: new URL("https://movie-discovery-platform-ten.vercel.app"),
     title: {
       default: title,
       template: "%s · FRAME",
