@@ -4,7 +4,7 @@
   "private": true,
   "description": "Bilingual (EN/FA) movie-discovery frontend prototype with a four-theme design system.",
   "engines": {
-    "node": ">=20.9.0"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "next dev",

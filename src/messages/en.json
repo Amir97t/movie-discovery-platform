@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "FRAME — movie discovery (design prototype)",
-    "description": "A bilingual movie-discovery interface prototype with a four-theme design system. All content shown is sample data."
+    "title": "FRAME — Movie Discovery",
+    "description": "Discover movies, browse the catalog, and keep your favorites, watchlist, ratings, and personal notes together."
   },
   "a11y": {
     "skipToContent": "Skip to main content",
